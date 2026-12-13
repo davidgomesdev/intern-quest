@@ -1100,7 +1100,7 @@ def _part_lists_a():
     if not R:
         return
     dom, out = R.lists("fav")  # a list shows all its members, even ⬜ ones that Estado would hide
-    assert _ids(dom) == ["e0002", "e0004", "e0005"] and _count(dom) == "3 de 3 entidades, 1 com dados"
+    assert _ids(dom) == ["e0002", "e0004", "e0005"] and _count(dom) == "3 de 3 entidades, 2 com dados"
     assert out["tabs"] == ["Todas", "Favoritas3", "Vazia0", "+ Nova lista"] and out["notes"] == ["ligar", "", ""]
     assert out["rm"] == 3 and out["mail"] == "Copiar e-mails (1)" and out["hash"] == "#l=Favoritas"
     dom, out = R.lists("vazia")

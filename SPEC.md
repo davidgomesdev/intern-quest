@@ -144,7 +144,7 @@ Visitors can group entities into named lists (e.g. "Candidaturas"). Lists are pe
 1. `grep -m1 '^<tr id="e[0-9]*"><td>⬜' index.html` → pick the next entity (or N entities for N parallel subagents).
 2. Spawn one subagent per entity, giving it only the protocol number.
 3. Subagent opens one PR. The orchestrator never edits `index.html` itself.
-4. A human reviews and merges, except batch PRs (`feat/fill-batch-*`, `feat/refill-batch-*`) that touch only `index.html`: CI merges those once the checks pass (7.6).
+4. A human reviews and merges, except batch and sync PRs (`feat/fill-batch-*`, `feat/refill-batch-*`, `feat/sync-entities-*`) that touch only `index.html`: CI merges those once the checks pass (7.6).
 
 ### 7.2 Subagent (skill to be written later)
 1. Read its line with `grep`.
@@ -185,7 +185,7 @@ Adding locations (4.4) left every old ✅ row with one place. A one-off migratio
 
 - `fill-batch` / `fill-entity` take ⬜ rows. The subagent researches **every location** the entity lists (no cap; opening pages is not a search) and writes the JSON `locations` (+ `telefones`, `emails`, `areas`, `adicional`, `website`, `sources`); `scripts/apply_row.py` still accepts the old flat `local`/`distrito`/`morada`/`telefone`/`email` keys as one location.
 - `refill-batch` / `refill-entity` take 🔄 rows, same contract and JSON. The subagent reads the row and its `data-src` / `data-loc`, opens the sources first and follows them to the entity's locations page; it searches only when they lead nowhere. Existing values stay unless a page contradicts them; for locations, a new one matching an old one on (Local, Distrito) takes the old Morada, telefone and e-mail it lacks, and old locations with no match are kept, which holds that entity out of the batch PR and puts it in a separate ⚠️ review PR (`feat/refill-batch-<stamp>-review`) that CI does not auto-merge; the next refill run skips ids already in an open refill PR (to drop one, name `locations` in `cleared` and list every location to keep); a dead link or an unconfirmed value is not a contradiction. A field emptied on purpose is named in the JSON's `cleared` list with the reason in the report, otherwise `apply_row.py` keeps the old value. Row goes 🔄 → ✅ (or 🔒). `refill-batch` applies with `scripts/apply_batch.py --refill` (commit `feat(data): refill eID`), one commit per entity, one PR on `feat/refill-batch-<stamp>`.
-- Both kinds of batch PR (`feat/fill-batch-*`, `feat/refill-batch-*`) may only touch `index.html` and merge themselves once the CI checks pass. 🔄 rows are the queue, so a refill is resumable.
+- Both kinds of batch PR (`feat/fill-batch-*`, `feat/refill-batch-*`), and the sync PR (`feat/sync-entities-*`, skill `sync-entities`), may only touch `index.html` and merge themselves once the CI checks pass. 🔄 rows are the queue, so a refill is resumable.
 
 ## 8. Quality
 

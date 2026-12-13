@@ -1,6 +1,6 @@
 ---
 name: sync-entities
-description: Use to fetch new entities from OPP's protocol list. Runs scripts/sync.py, which adds the ids missing from index.html as unfilled (⬜) rows, flags removed ones and reports renames; then opens one sync PR.
+description: Use to fetch new entities from OPP's protocol list. Runs scripts/sync.py, which adds the ids missing from index.html as unfilled (⬜) rows, flags removed ones and reports renames; then opens one sync PR that CI merges by itself.
 ---
 
 # Sync new entities from OPP
@@ -11,13 +11,13 @@ No subagents are needed. You run the script, check the diff and open the PR.
 
 ## 1. Branch from a fresh main
 
-Do not use a `feat/fill-batch-*` or `feat/refill-batch-*` branch name: those auto-merge, and a sync PR is reviewed by a human.
+The branch must start with `feat/sync-entities-`: CI auto-merges those PRs once the checks pass.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 git fetch origin main
 STAMP=$(date -u +%Y%m%d-%H%M%S)
-git worktree add -b feat/sync-$STAMP ../intern-quest-wt-sync-$STAMP origin/main
+git worktree add -b feat/sync-entities-$STAMP ../intern-quest-wt-sync-$STAMP origin/main
 cd ../intern-quest-wt-sync-$STAMP
 ```
 
@@ -45,14 +45,14 @@ Only `index.html` may change. Every added line must be a `⬜` row; the only oth
 
 ```bash
 git commit -am "feat(data): sync new entities from OPP"
-scripts/check.py --diff origin/main --branch feat/sync-$STAMP
-git push -u origin feat/sync-$STAMP
-gh api repos/davidgomesdev/intern-quest/pulls -f title='feat(data): sync N new entities from OPP' -f head=feat/sync-$STAMP -f base=main -f body="$BODY"
+scripts/check.py --diff origin/main --branch feat/sync-entities-$STAMP
+git push -u origin feat/sync-entities-$STAMP
+gh api repos/davidgomesdev/intern-quest/pulls -f title='feat(data): sync N new entities from OPP' -f head=feat/sync-entities-$STAMP -f base=main -f body="$BODY"
 ```
 
 `$BODY` is the script's report in a code block. If there are renames, list them under `## Renamed (not applied)` so a reviewer sees them. Retry a failed `push` up to 3 times (10, 30, 60 seconds apart); if it still fails, stop and report the error.
 
-Do not merge or enable auto-merge: CI only auto-merges fill and refill PRs, so this one waits for a human.
+Do not merge or enable auto-merge: the `merge` job in `.github/workflows/check.yml` rebase-merges the PR by itself once `check` and `scope` pass. A CI failure leaves it open for a human. Renames are only reported in the PR body, so read them in the report.
 
 ## 5. Clean up and report
 

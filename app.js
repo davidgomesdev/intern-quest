@@ -176,7 +176,7 @@ function matches(r, q) {
     && (!S.st.length || S.st.includes(stOf(r)))
     && (!S.a.length || S.a.some(a => r.areas.includes(a)))
     && (S.l ? LST.get(S.l).has(r.id) // inside a list every member shows, filled or not
-      : ((q.estado || S.estado) === 'todos' || ((q.estado || S.estado) === 'ok' ? r.ok : !r.ok && !r.priv)) && (!S.excluir || !(r.ok && r.empty)))
+      : ((q.estado || S.estado) === 'todos' || ((q.estado || S.estado) === 'ok' ? r.ok : !r.ok && !r.priv)) && (!S.excluir || !(r.priv || (r.ok && r.empty))))
     && !r.removed && (!S.contacto || r.contacto);
 }
 
@@ -317,7 +317,7 @@ function render(slice) {
 function renderCount(list, last) {
   const ok = !S.l && S.estado === 'ok'; // under "Com dados" the total is that population, not every row
   const total = S.l ? LST.get(S.l).size : ok ? ROWS.filter(r => !r.removed && r.ok && !(S.excluir && r.empty)).length : TOTAL, filled = list.filter(r => r.ok).length;
-  const star = !S.l && S.estado === 'todos'; // '*' points at the #nota-priv line
+  const star = !S.l && S.estado === 'todos' && !S.excluir; // '*' points at the #nota-priv line
   $('#count').replaceChildren(el('strong', '', list.length), ` de ${total} entidades${star ? '*' : ''}, ${filled} com dados`);
   $('#nota-priv').hidden = !star;
   const todo = S.l || S.estado !== 'ok' ? 0 : ROWS.filter(r => matches(r, { nome: norm(S.nome), estado: 'todo' })).length; // the default filter hides ⬜ rows: say how many

@@ -113,6 +113,7 @@ All 11 columns shown. **Sortable columns: Estado, Nº, Nome, Local, Distrito, Á
 - Local: exact-match dropdown of the locais present.
 - Áreas: multi-select; **any-of** semantics only (an entity matches if it has at least one selected área). No all-of toggle.
 - Distrito: exact-match dropdown; an entity matches if **any** of its locations is in that Distrito (likewise Local) **[CALL: added, since district is the "near" mechanism; drop it if you disagree]**.
+- "Excluir sem informação" (on by default): hides ✅ / 🔄 rows with no data and 🔒 rows.
 - Filters combine with AND. A "clear all" button, and a visible "N of 6,345 shown" count.
 - Filter and sort state is kept in the URL hash so a view can be shared and bookmarked.
 

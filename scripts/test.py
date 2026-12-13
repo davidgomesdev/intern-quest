@@ -778,7 +778,7 @@ CASES = [
     ("contacto=1&estado=todos", "3 de 5 entidades, 3 com dados", "(2 ativos)"),
     ("estado=todo", "1 de 5 entidades, 0 com dados", "(1 ativo)"),
     ("estado=ok", D3, ""),
-    ("estado=todos", "4 de 5 entidades, 3 com dados", "(1 ativo)"),
+    ("estado=todos", "3 de 5 entidades, 3 com dados", "(1 ativo)"),
     ("vazias=1", "4 de 4 entidades, 4 com dados", "(1 ativo)"),  # legacy link: same as excluir=0
     ("excluir=1", D3, ""),
     ("estado=todos&excluir=0", "5 de 5 entidades, 4 com dados", "(2 ativos)"),
@@ -1006,9 +1006,9 @@ def _part_filters():
     small = R.sweep("small", SMALL)
     for h, want, act in CASES:
         dom = small(h)
-        if "estado=todos" in h: want = want.replace(" entidades", " entidades*")
+        if "estado=todos" in h and "excluir=0" in h: want = want.replace(" entidades", " entidades*")
         assert _count(dom) == want, (h, _count(dom), want)
-        assert ("hidden" not in re.search(r'<p id="nota-priv"[^>]*>', dom)[0]) == ("estado=todos" in h), h
+        assert ("hidden" not in re.search(r'<p id="nota-priv"[^>]*>', dom)[0]) == ("estado=todos" in h and "excluir=0" in h), h
         assert _ativos(dom) == act, (h, _ativos(dom))
     assert _pending(small("")).group(1) == "1" and not _pending(small("estado=todos"))  # default hides 1 ⬜ row; asking for all drops the hint
     for h in ["ord=__proto__", "ord=constructor", "a=constructor"]:

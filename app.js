@@ -63,7 +63,7 @@ const LOC = {}; // distrito -> Set of locais (from lookup/, embedded in index.ht
 const RANK = {}, PX = {}; // distrito -> rank (key order of the lookup); phone prefix -> distritos
 
 const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const defaults = () => ({ nome: '', c: '', d: '', a: [], st: [], l: '', estado: 'ok', excluir: true, contacto: false, ord: 'n', dir: 'asc', p: 1, pp: PP });
+const defaults = () => ({ nome: '', c: '', d: '', a: [], st: [], l: '', estado: 'ok', contacto: false, ord: 'n', dir: 'asc', p: 1, pp: PP });
 
 function parse() {
   ROWS = Array.from(tbody.rows, el => {
@@ -104,8 +104,8 @@ function fillLocais(d) { // Local depends on Distrito
 function readState() {
   const q = new URLSearchParams(location.hash.slice(1)), g = k => q.get(k) || '';
   S = { ...defaults(), nome: g('nome'), c: g('c'), d: g('d'), l: LST.has(g('l')) ? g('l') : '',
-    a: g('a').split(',').filter(k => Object.hasOwn(AREAS, k)), st: g('st').split(',').filter(k => Object.hasOwn(STATUS, k)), excluir: g('vazias') !== '1' && g('excluir') !== '0', contacto: g('contacto') === '1', // vazias=1: old links that showed them
-    estado: ['todos', 'todo'].includes(g('estado')) ? g('estado') : 'ok',
+    a: g('a').split(',').filter(k => Object.hasOwn(AREAS, k)), st: g('st').split(',').filter(k => Object.hasOwn(STATUS, k)), contacto: g('contacto') === '1',
+    estado: ['todos', 'todo', 'sem'].includes(g('estado')) ? g('estado') : g('vazias') === '1' || g('excluir') === '0' ? 'todos' : 'ok', // vazias=1 / excluir=0: old links that showed every row
     ord: Object.hasOwn(KEY, g('ord')) ? g('ord') : 'n', dir: g('dir') === 'desc' ? 'desc' : 'asc', p: parseInt(g('p'), 10) || 1,
     pp: SIZES.includes(+g('pp')) ? +g('pp') : PP };
   SHARE = parseShare(g('share'));
@@ -128,7 +128,7 @@ function writeState() {
 
 function toForm() {
   const f = form.elements;
-  f.nome.value = S.nome; f.d.value = S.d; fillLocais(S.d); f.c.value = S.c; f.estado.value = S.estado; f.excluir.checked = S.excluir; f.contacto.checked = S.contacto;
+  f.nome.value = S.nome; f.d.value = S.d; fillLocais(S.d); f.c.value = S.c; f.estado.value = S.estado; f.contacto.checked = S.contacto;
   $('#pp').value = S.pp;
   form.querySelectorAll('[name=a],[name=st]').forEach(i => { i.checked = S[i.name].includes(i.value); });
 }
@@ -136,7 +136,7 @@ function toForm() {
 function fromForm() {
   const f = form.elements;
   if (f.d.value !== S.d) fillLocais(f.d.value); // resets Local
-  Object.assign(S, { nome: f.nome.value, c: f.c.value, d: f.d.value, estado: f.estado.value, excluir: f.excluir.checked, contacto: f.contacto.checked,
+  Object.assign(S, { nome: f.nome.value, c: f.c.value, d: f.d.value, estado: f.estado.value, contacto: f.contacto.checked,
     a: Array.from(form.querySelectorAll('[name=a]:checked'), i => i.value),
     st: Array.from(form.querySelectorAll('[name=st]:checked'), i => i.value), p: 1 });
 }
@@ -170,13 +170,15 @@ function distLabel(r) { // '' when the row has no Distrito
   return n >= 9 ? `Por todo o país (${n} distritos)` : n > 3 ? `${r.dists.slice(0, 3).join(', ')} +${n - 3}` : r.dists.join(', ');
 }
 
+const EST = { // Estado filter: the four groups (todos = all; ok, sem, todo split it)
+  ok: r => r.ok && !r.empty, sem: r => r.priv || (r.ok && r.empty), todo: r => !r.ok && !r.priv, todos: () => true };
 function matches(r, q) {
   return r.kNome.includes(q.nome) && (S.c ? r.locs.some(l => l.local === S.c) // a chosen Local wins: its row may lack a Distrito (scrape failure)
       : !S.d || (S.d === 'desconhecido' ? r.dUnk : r.locs.some(inD)))
     && (!S.st.length || S.st.includes(stOf(r)))
     && (!S.a.length || S.a.some(a => r.areas.includes(a)))
     && (S.l ? LST.get(S.l).has(r.id) // inside a list every member shows, filled or not
-      : ((q.estado || S.estado) === 'todos' || ((q.estado || S.estado) === 'ok' ? r.ok : !r.ok && !r.priv)) && (!S.excluir || !(r.priv || (r.ok && r.empty))))
+      : EST[q.estado || S.estado](r))
     && !r.removed && (!S.contacto || r.contacto);
 }
 
@@ -315,11 +317,8 @@ function render(slice) {
 }
 
 function renderCount(list, last) {
-  const ok = !S.l && S.estado === 'ok'; // under "Com dados" the total is that population, not every row
-  const total = S.l ? LST.get(S.l).size : ok ? ROWS.filter(r => !r.removed && r.ok && !(S.excluir && r.empty)).length : TOTAL, filled = list.filter(r => r.ok).length;
-  const star = !S.l && S.estado === 'todos' && !S.excluir; // '*' points at the #nota-priv line
-  $('#count').replaceChildren(el('strong', '', list.length), ` de ${total} entidades${star ? '*' : ''}, ${filled} com dados`);
-  $('#nota-priv').hidden = !star;
+  const total = S.l ? LST.get(S.l).size : ROWS.filter(r => !r.removed && EST[S.estado](r)).length, filled = list.filter(EST.ok).length; // the total is the chosen Estado's population
+  $('#count').replaceChildren(el('strong', '', list.length), ` de ${total} entidades, ${filled} com dados`);
   const todo = S.l || S.estado !== 'ok' ? 0 : ROWS.filter(r => matches(r, { nome: norm(S.nome), estado: 'todo' })).length; // the default filter hides ⬜ rows: say how many
   if (todo) $('#count').append(el('span', 'pend', ` (${todo} ainda por preencher)`));
   document.querySelectorAll('.pager').forEach(p => {
@@ -327,7 +326,7 @@ function renderCount(list, last) {
     p.querySelector('[data-p=prev]').disabled = S.p <= 1;
     p.querySelector('[data-p=next]').disabled = S.p >= last;
   });
-  const active = (S.nome ? 1 : 0) + (S.c || S.d ? 1 : 0) + S.a.length + S.st.length + (S.estado !== 'ok') + !S.excluir + S.contacto;
+  const active = (S.nome ? 1 : 0) + (S.c || S.d ? 1 : 0) + S.a.length + S.st.length + (S.estado !== 'ok') + S.contacto;
   $('#ativos').textContent = active ? `(${active} ${active > 1 ? 'ativos' : 'ativo'})` : '';
   const bare = !!S.l && !LST.get(S.l).size; // a list with nothing in it gets its own message
   $('#vazio').hidden = list.length > 0 || bare;
@@ -348,7 +347,7 @@ function followUp() { // banner: note statuses set 5+ days ago
   for (const r of due) {
     const days = bizDays(SAVED[r.id].t), li = el('li');
     li.dataset.st = stOf(r);
-    li.append(link(`#nome=${encodeURIComponent(r.nome)}&estado=todos&excluir=0`, r.nome), el('span', '', ` · ${STATUS[stOf(r)]}, há ${days} dias úteis`));
+    li.append(link(`#nome=${encodeURIComponent(r.nome)}&estado=todos`, r.nome), el('span', '', ` · ${STATUS[stOf(r)]}, há ${days} dias úteis`));
     ul.append(li);
   }
   box.replaceChildren(el('strong', '', `🔔 ${due.length} ${due.length > 1 ? 'entidades precisam' : 'entidade precisa'} de seguimento`), ul);

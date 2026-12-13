@@ -107,13 +107,12 @@ Rules:
 All 11 columns shown. **Sortable columns: Estado, Nº, Nome, Local, Distrito, Áreas only**; the others (Morada, Adicional, Website, E-mail, Telefone) are not sortable. Header click sorts (asc/desc, toggling), numeric sort for Nº, locale-aware sort (pt) for text, first área label for Áreas. `indisponível`, `desconhecido` and empty cells sort last in both directions.
 
 ### 6.2 Filters
-- Status: All / ✅ / ⬜ / 🔒 (default: **All**). 🔄 has no entry of its own and counts as ✅.
+- Estado: `Com dados` (✅ / 🔄 with some data, default) / `Sem informação` (✅ / 🔄 with no data, and 🔒) / `⬜ Ainda sem dados` / `Todas`. The first three split the rows; the count's total is the chosen group. Old links with `excluir=0` or `vazias=1` open `Todas`.
 - Filters exist **only** on Nome, Local, Áreas (plus Distrito, see below). All other columns are neither sortable nor filterable.
 - Nome: text "contains" box, accent- and case-insensitive.
 - Local: exact-match dropdown of the locais present.
 - Áreas: multi-select; **any-of** semantics only (an entity matches if it has at least one selected área). No all-of toggle.
 - Distrito: exact-match dropdown; an entity matches if **any** of its locations is in that Distrito (likewise Local) **[CALL: added, since district is the "near" mechanism; drop it if you disagree]**.
-- "Excluir sem informação" (on by default): hides ✅ / 🔄 rows with no data and 🔒 rows.
 - Filters combine with AND. A "clear all" button, and a visible "N of 6,345 shown" count.
 - Filter and sort state is kept in the URL hash so a view can be shared and bookmarked.
 
@@ -133,7 +132,7 @@ Real `<table>` with `<th scope="col">`, keyboard-operable sort, labels on all fi
 
 ### 6.7 Custom lists
 Visitors can group entities into named lists (e.g. "Candidaturas"). Lists are personal and live only in the browser (`localStorage` key `iq-lists`: a JSON array of `[name, [[entityId, note], ...]]`); there is no backend.
-- Tabs above the table: `Todas` plus one tab per list with a count, and `+ Nova lista`. A tab is a filter (`l=<name>` in the hash), so sort, filters and paging keep working. Inside a list every member shows, filled or not (the Estado and "Excluir sem informação" filters are ignored there).
+- Tabs above the table: `Todas` plus one tab per list with a count, and `+ Nova lista`. A tab is a filter (`l=<name>` in the hash), so sort, filters and paging keep working. Inside a list every member shows, filled or not (the Estado filter is ignored there).
 - The ☆/★ button on each card (in the Nº cell, right after the 🚩 report button and in the same flat style) opens a small dropdown list right under it, with one checkbox per list and a field to create a list (only one is open at a time; Esc, a second click on the ★ or a click elsewhere closes it). Inside a list the card also gets ✕ (remove from this list) and a multi-line note (Enter is a new line) that ends before the contact column and is saved as you type. A green ✓ appears in its corner and fades once the browser has stored it; if storage is blocked or full a red ⚠ stays instead. Notes are per list: in a list only that list's note shows; in "Todas" every entity that is in a list shows one labelled note per list it is in (so one appears as soon as you add it). Removing an entity from a list deletes that note, so doing it (✕ or unticking in the menu) asks for confirmation when the note has text.
 - List actions: copy the e-mails (deduplicated, `; `-separated), download a CSV (`;`-separated, UTF-8 with BOM, cells starting with `= + - @` prefixed with `'`), copy a share link, delete the list. There is deliberately no `mailto:` export.
 - A share link carries only entity ids: `#share=<name>:<id>,<id>` (4+ digit protocol numbers). Opening one shows a banner with Guardar/Ignorar; nothing is stored until the visitor accepts. Notes are not shared.

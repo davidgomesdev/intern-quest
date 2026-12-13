@@ -757,7 +757,7 @@ def _need_chrome():
     return chrome
 
 
-ALL = "estado=todos&excluir=0&"
+ALL = "estado=todos&"
 D3 = "3 de 3 entidades, 3 com dados"
 # (hash, count, Filtros ativos) on the 5-row fixture
 CASES = [
@@ -768,20 +768,21 @@ CASES = [
     ("nome=agata", "1 de 3 entidades, 1 com dados", "(1 ativo)"),
     ("nome=%C3%81GATA", "1 de 3 entidades, 1 com dados", "(1 ativo)"),
     ("nome=epsilon", "0 de 3 entidades, 0 com dados", "(1 ativo)"),
-    ("nome=epsilon&excluir=0", "1 de 4 entidades, 1 com dados", "(2 ativos)"),
+    ("nome=epsilon&excluir=0", "1 de 5 entidades, 0 com dados", "(2 ativos)"),  # legacy link: Todas
     ("c=Porto", "1 de 3 entidades, 1 com dados", "(1 ativo)"),
     ("c=porto", D3, ""),
     ("d=Lisboa", "2 de 3 entidades, 2 com dados", "(1 ativo)"),
     ("d=desconhecido", "0 de 3 entidades, 0 com dados", "(1 ativo)"),
-    ("d=desconhecido&excluir=0", "1 de 4 entidades, 1 com dados", "(2 ativos)"),
+    ("d=desconhecido&excluir=0", "1 de 5 entidades, 0 com dados", "(2 ativos)"),
     ("contacto=1", D3, "(1 ativo)"),
     ("contacto=1&estado=todos", "3 de 5 entidades, 3 com dados", "(2 ativos)"),
-    ("estado=todo", "1 de 5 entidades, 0 com dados", "(1 ativo)"),
+    ("estado=todo", "1 de 1 entidades, 0 com dados", "(1 ativo)"),
+    ("estado=sem", "1 de 1 entidades, 0 com dados", "(1 ativo)"),
     ("estado=ok", D3, ""),
-    ("estado=todos", "3 de 5 entidades, 3 com dados", "(1 ativo)"),
-    ("vazias=1", "4 de 4 entidades, 4 com dados", "(1 ativo)"),  # legacy link: same as excluir=0
+    ("estado=todos", "5 de 5 entidades, 3 com dados", "(1 ativo)"),
+    ("vazias=1", "5 de 5 entidades, 3 com dados", "(1 ativo)"),  # legacy link: Todas
     ("excluir=1", D3, ""),
-    ("estado=todos&excluir=0", "5 de 5 entidades, 4 com dados", "(2 ativos)"),
+    ("estado=todo&excluir=0", "1 de 1 entidades, 0 com dados", "(1 ativo)"),  # an explicit Estado wins over the legacy flag
     ("nome=zzz", "0 de 3 entidades, 0 com dados", "(1 ativo)"),
     ("p=999&a=bogus&ord=zzz", D3, ""),
     ("ord=morada", D3, ""),
@@ -1006,9 +1007,7 @@ def _part_filters():
     small = R.sweep("small", SMALL)
     for h, want, act in CASES:
         dom = small(h)
-        if "estado=todos" in h and "excluir=0" in h: want = want.replace(" entidades", " entidades*")
         assert _count(dom) == want, (h, _count(dom), want)
-        assert ("hidden" not in re.search(r'<p id="nota-priv"[^>]*>', dom)[0]) == ("estado=todos" in h and "excluir=0" in h), h
         assert _ativos(dom) == act, (h, _ativos(dom))
     assert _pending(small("")).group(1) == "1" and not _pending(small("estado=todos"))  # default hides 1 ⬜ row; asking for all drops the hint
     for h in ["ord=__proto__", "ord=constructor", "a=constructor"]:
@@ -1052,7 +1051,7 @@ def _part_paging():
     _big = R.sweep("big", BIG)
     big = lambda h="": _big(ALL + h)
     dom = big()
-    assert _count(dom) == "120 de 120 entidades*, 60 com dados" and _pager(dom) == "Página 1 de 12"  # default 10 per page
+    assert _count(dom) == "120 de 120 entidades, 60 com dados" and _pager(dom) == "Página 1 de 12"  # default 10 per page
     assert len(_ids(dom)) == 10 and _ids(dom)[0] == "e0001" and _disabled(dom) == 2
     assert 'data-p="prev"' in dom and re.findall(r'data-p="prev"[^>]*disabled', dom)
     assert not re.findall(r'data-p="next"[^>]*disabled', dom)
@@ -1101,7 +1100,7 @@ def _part_lists_a():
     if not R:
         return
     dom, out = R.lists("fav")  # a list shows all its members, even ⬜ ones that Estado would hide
-    assert _ids(dom) == ["e0002", "e0004", "e0005"] and _count(dom) == "3 de 3 entidades, 2 com dados"
+    assert _ids(dom) == ["e0002", "e0004", "e0005"] and _count(dom) == "3 de 3 entidades, 1 com dados"
     assert out["tabs"] == ["Todas", "Favoritas3", "Vazia0", "+ Nova lista"] and out["notes"] == ["ligar", "", ""]
     assert out["rm"] == 3 and out["mail"] == "Copiar e-mails (1)" and out["hash"] == "#l=Favoritas"
     dom, out = R.lists("vazia")
@@ -1204,7 +1203,7 @@ def _part_locations():
         return
     loc = R.sweep("loc", LOCH)
     a, p, c, f, u = (loc(h) for h in LOCH)
-    assert _count(a) == "5 de 5 entidades*, 5 com dados" and 'aria-label="A rever localizações"' in a  # 🔄 counts as filled
+    assert _count(a) == "5 de 5 entidades, 5 com dados" and 'aria-label="A rever localizações"' in a  # 🔄 counts as filled
     assert _cell(a, "e0011", 4).startswith("Por todo o país (10 distritos)") and "Todas as localizações" in a
     assert _cell(a, "e0012", 4).startswith("Porto, Coimbra, Faro")  # rank order, 3 districts, no +N
     assert _cell(a, "e0013", 4).startswith("Lisboa, Porto")  # two Lisboa sites count once

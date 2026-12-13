@@ -61,12 +61,12 @@
       <div class="seg">
         <label class="toggle"><input type="radio" name="estado" value="todos"><span>Todas</span></label>
         <label class="toggle"><input type="radio" name="estado" value="ok" checked><span>✅ Com dados</span></label>
+        <label class="toggle"><input type="radio" name="estado" value="sem"><span>Sem informação <i class="help" role="button" tabindex="0" aria-label="O que é isto?" data-tip="Entidades em que não se encontrou nenhum dado, e pessoas singulares (🔒), das quais não é possível publicar dados.">?</i></span></label>
         <label class="toggle"><input type="radio" name="estado" value="todo"><span>⬜ Ainda sem dados</span></label>
       </div>
       <p id="priv-tip" class="tip" hidden>Não tenho permissão para obter os dados desta entidade: é uma pessoa singular e a informação é pessoal.</p>
     </fieldset>
     <label class="check"><input type="checkbox" name="contacto" value="1"> Só com algum contacto</label>
-    <label class="check"><input type="checkbox" name="excluir" value="1" checked> Excluir sem informação <i class="help" role="button" tabindex="0" aria-label="O que é isto?" data-tip="Sem informação são entidades em que não se encontrou nenhum dado, incluindo pessoas singulares (🔒).">?</i></label>
     <button type="reset" class="limpar">Limpar filtros</button>
   </div>
 </form>
@@ -89,7 +89,6 @@
     <button type="button" data-p="next">Seguinte ›</button>
   </nav>
 </div>
-<p id="nota-priv" hidden>* Algumas são pessoas singulares, das quais não foi possível obter dados.</p>
 
 <div id="vazio" hidden>
   <span class="grande" aria-hidden="true">🔍</span>

@@ -16,10 +16,12 @@ The branch must start with `feat/sync-entities-`: CI auto-merges those PRs once 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 git fetch origin main
-STAMP=$(date -u +%Y%m%d-%H%M%S)
+STAMP=$(date -u +%Y-%m-%d)
 git worktree add -b feat/sync-entities-$STAMP ../intern-quest-wt-sync-$STAMP origin/main
 cd ../intern-quest-wt-sync-$STAMP
 ```
+
+The branch is named after the day. If `feat/sync-entities-$STAMP` already exists (a second sync the same day), set `STAMP=$(date -u +%Y-%m-%d)-2` (then `-3`, …) instead of reusing it.
 
 ## 2. Run the sync
 

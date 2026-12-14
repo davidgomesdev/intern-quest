@@ -29,7 +29,7 @@ The branch is named after the day. If `feat/sync-entities-$STAMP` already exists
 scripts/sync.py
 ```
 
-It prints the last id before/after, `+N new`, `-N removed`, `=N re-added` and `~N renamed` (with old and new name). Keep that output for the PR body.
+When it changes any row it also sets the footer's "Última atualização" date to today (`scripts/stamp.py`). It prints the last id before/after, `+N new`, `-N removed`, `=N re-added` and `~N renamed` (with old and new name). Keep that output for the PR body.
 
 - `no changes`: remove the worktree and branch, report "nothing new on OPP" and stop. No PR.
 - `sync aborted: ...` (network failure, or fewer than 1000 rows parsed so the page layout probably changed): stop and report the exact error. Do not lower `--min-rows`. If the host is blocked, `--from FILE` takes a saved copy of the page.
@@ -41,7 +41,7 @@ git diff --stat
 scripts/check.py index.html
 ```
 
-Only `index.html` may change. Every added line must be a `⬜` row; the only other allowed edit is `data-removed="1"` added or removed on an existing row. Anything else: `git checkout index.html` and report it.
+Only `index.html` may change. Every added line must be a `⬜` row; the only other allowed edits are `data-removed="1"` added or removed on an existing row, and the footer date. Anything else: `git checkout index.html` and report it.
 
 ## 4. Commit, push, PR
 

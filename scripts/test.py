@@ -23,6 +23,7 @@ def load(name):
 
 check = load("check")
 sync = load("sync")
+stamp = load("stamp")
 apply_row = load("apply_row")
 
 TD = lambda *c: "".join(f"<td>{x}</td>" for x in c)
@@ -283,6 +284,13 @@ def test_check_diff():
     assert cd(diff((r1, None)), html, None)
     assert cd(diff((None, R("0002", name=""))), html, None)
     assert cd(diff((None, r2), (r1, f1)), html, None)
+    # footer date (scripts/stamp.py) may change alongside fills and syncs; nothing else may
+    foot = lambda d: f'  Lista de base: <a href="x">x</a>. Última atualização: <time id="atualizado" datetime="{d}">x</time>.'
+    date = [(foot("2026-11-04"), foot("2026-12-14"))]
+    assert cd(diff((r1, f1), extra=date), html, "feat/fill-batch-1") == []
+    assert cd(diff((r1, f1), (r2, f2), extra=date), html, None) == []
+    assert cd(diff((None, r2), extra=date), html, None) == []
+    assert cd(diff((r1, f1), extra=[(foot("2026-11-04"), foot("2026-12-14") + "<b>x</b>")]), html, None)
     # no row change
     assert cd("", ["app.js"], None) == []
     assert cd(diff(extra=[("<p>a</p>", "<p>b</p>")]), ["index.html", "app.js"], None) == []
@@ -383,6 +391,16 @@ def test_apply_row_loose_contacts():
     assert "<td>+351 912 000 000</td>" in new and check.check_row(loc_row({"l": [], "t": ["+351 912 000 000"], "e": []})) != []  # one phone: not needed
 
 
+def test_stamp():
+    import datetime
+    foot = 'x <time id="atualizado" datetime="2026-11-04">4 de novembro de 2026</time>. y'
+    got = stamp.stamp(foot, datetime.date(2027, 3, 9))
+    assert got == 'x <time id="atualizado" datetime="2027-03-09">9 de março de 2027</time>. y', got
+    assert stamp.stamp("no footer", datetime.date(2027, 3, 9)) == "no footer"
+    with open(SHELL, encoding="utf-8") as f:  # the real page has exactly one footer date
+        assert len(stamp.DATE.findall(f.read())) == 1
+
+
 def test_apply_batch():
     """End to end in a throwaway repo: one ok commit, one pre-failed, one missing JSON."""
     d = tempfile.mkdtemp()
@@ -390,7 +408,8 @@ def test_apply_batch():
         g = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True, check=True).stdout
         rows = [row(["⬜", n, f"Nome {n}"] + [""] * 8, id_="e" + n) for n in ("0001", "0002", "0003")]
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-            f.write("\n".join(rows))
+            f.write("\n".join(rows + ['  Lista de base: <a href="x">x</a>. Última atualização: '
+                                      '<time id="atualizado" datetime="2000-01-01">1 de janeiro de 2000</time>.']))
         g("init", "-q"); g("config", "user.name", "t"); g("config", "user.email", "t@t")
         g("config", "commit.gpgsign", "false")  # throwaway repo only
         g("add", "."); g("commit", "-qm", "init")
@@ -401,10 +420,15 @@ def test_apply_batch():
                            cwd=d, capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         assert r.stdout.split("\n")[:3] == ["e0001 ok", "e0002 FAILED: no search", "e0003 FAILED: no e0003.json"], r.stdout
-        assert g("log", "--format=%s").split() == ["feat(data):", "fill", "e0001", "init"], g("log", "--oneline")
+        assert g("log", "--format=%s").split("\n")[:3] == ["chore(data): update footer date", "feat(data): fill e0001", "init"], g("log", "--oneline")
+        assert stamp.today().isoformat() in open(os.path.join(d, "index.html"), encoding="utf-8").read()
+        r = subprocess.run([sys.executable, os.path.join(HERE, "check.py"), "--diff", "HEAD~2"], cwd=d, capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout
         assert "Revisar: duvida" in open(os.path.join(d, "index.html"), encoding="utf-8").read()
         body = open(os.path.join(out, "body.md"), encoding="utf-8").read()
         assert "- e0001 (Nome 0001): ok, https://a.pt/x" in body and "- e0002 (Nome 0002): FAILED: no search" in body, body
+        r = subprocess.run([sys.executable, os.path.join(HERE, "apply_batch.py"), out, "0002:no search"], cwd=d, capture_output=True, text=True)
+        assert g("log", "-1", "--format=%s").strip() == "chore(data): update footer date"  # nothing committed: no new date commit
         # refill: a 🔄 row, commit subject says refill, PR heading unchanged
         p = os.path.join(d, "index.html")
         text = open(p, encoding="utf-8").read()
@@ -498,6 +522,25 @@ def test_sync_update():
         assert check.check_row(l) == [], l
     out2, rep2 = _sync(out, b)
     assert out2 == out and rep2["removed"] == [] and rep2["new"] == []
+
+
+def test_sync_stamps_footer():
+    """sync.py sets the footer date when it changes rows, and leaves it alone on "no changes"."""
+    d = tempfile.mkdtemp()
+    try:
+        f = os.path.join(d, "index.html")
+        old = re.sub(r'datetime="[^"]*">[^<]*</time>', 'datetime="2000-01-01">1 de janeiro de 2000</time>', "\n".join(_shell_lines()))
+        open(f, "w", encoding="utf-8").write(old)
+        args = ["--from", os.path.join(FIX, "opp-a.html"), "--file", f, "--min-rows", "1"]
+        with contextlib.redirect_stdout(open(os.devnull, "w")):
+            assert sync.main(args) == 0
+            assert f'datetime="{stamp.today().isoformat()}"' in open(f, encoding="utf-8").read()
+            text = open(f, encoding="utf-8").read().replace(stamp.today().isoformat(), "2000-01-01")
+            open(f, "w", encoding="utf-8").write(text)
+            assert sync.main(args) == 0  # no changes
+        assert open(f, encoding="utf-8").read() == text
+    finally:
+        shutil.rmtree(d)
 
 
 def test_sync_readd():

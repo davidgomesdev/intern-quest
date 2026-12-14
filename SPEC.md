@@ -158,7 +158,7 @@ Neighbouring-line PRs can conflict. A CI check (see 7.4) plus rebase resolves th
 
 ### 7.4 CI check on every PR **[CALL]**
 A small script that fails the PR if:
-- any line of `index.html` other than an entity row changed, or an entity row changed other than by filling it (one PR may fill several entities, one commit each);
+- any line of `index.html` other than an entity row changed (except the footer's "Última atualização" date, which `scripts/stamp.py` sets), or an entity row changed other than by filling it (one PR may fill several entities, one commit each);
 - the line does not match the section 5 shape (11 cells, valid status, valid áreas slugs, or exactly `<i>desconhecido</i>` alone);
 - a ✅ or 🔄 row contains an empty cell;
 - a row has an invalid `data-loc` (4.4, 5);
@@ -177,6 +177,7 @@ Command: `scripts/sync.py` (Python stdlib, no deps). The orchestrator runs it, t
   - **Renamed id** (same id, different name): do not edit. Report only; a human decides.
 - Output: a short report (`+N new`, `-N removed`, `~N renamed`, last id before/after). No changes and no PR if all three are zero.
 - Idempotent: running it twice in a row changes nothing the second time.
+- Footer date: whenever the sync changes rows, it also sets the footer's "Última atualização" to today (`scripts/stamp.py`, Lisbon date). Batch fills and refills do the same in a last `chore(data): update footer date` commit once at least one entity is committed.
 - CI check 7.4 gets a sync-PR mode: only new `⬜` rows, or `data-removed` added, nothing else.
 - Cadence: manual for v1. A scheduled run is a non-goal for now.
 

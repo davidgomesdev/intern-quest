@@ -12,6 +12,8 @@ With --refill, an entity whose research leaves old locations out is not applied:
 and goes to OUT/held.txt. Apply those with --review (implies --refill) on their own branch: the old locations
 stay on the row, OUT/body-review.md / report-review.tsv carry ⚠️, and CI does not auto-merge that PR.
 Any failed step resets that entity (git reset --hard HEAD) and goes on.
+After at least one entity is committed, the footer date ("Última atualização") is set to today
+by scripts/stamp.py in its own commit "chore(data): update footer date" (none if it already reads today).
 A failed commit (hook/signing) aborts the batch: exit 3, error on stderr.
 """
 import importlib.util
@@ -88,7 +90,7 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     out, html = pathlib.Path(argv[1]), pathlib.Path('index.html').read_text(encoding='utf-8')
-    body, rows, held = [], [], []
+    body, rows, held, done = [], [], [], False
     for arg in sorted(argv[2:]):
         rid, _, pre = arg.partition(':')
         rid = 'e' + rid.lstrip('e')
@@ -104,6 +106,7 @@ def main(argv):
             run('git', 'reset', '--hard', 'HEAD')
             line, res = f'- {rid} ({n}): FAILED: {why}', f'FAILED: {why}'
         else:
+            done = True
             d = json.loads((out / f'{rid}.json').read_text(encoding='utf-8'))
             src = d.get('sources') or []
             if d.get('private'):
@@ -115,6 +118,15 @@ def main(argv):
         body.append(line)
         rows.append(f'{rid}\t{n}\t{res}')
         print(f'{rid} {res}')
+    if done:
+        run(sys.executable, str(HERE / 'stamp.py'), 'index.html')
+        rc, msg = run('git', 'diff', '--numstat')
+        if msg:
+            run('git', 'add', 'index.html')
+            rc, msg = run('git', 'commit', '-m', 'chore(data): update footer date')
+            if rc:
+                print(f'ABORT footer date: commit failed: {msg}', file=sys.stderr)
+                sys.exit(3)
     warn = sum('⚠️' in l for l in body)
     head = f'> ⚠️ {warn} entit{"y" if warn == 1 else "ies"} kept old locations the research did not list. Review before merging.\n\n' if warn else ''
     tag = '-review' if review else ''

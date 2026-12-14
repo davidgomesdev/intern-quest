@@ -200,6 +200,17 @@ ROWID = re.compile(r'^<tr id="e(\d+)"')
 FLAG = ' data-removed="1"'
 SRC = re.compile(r' data-src="([^"<>]*)"')
 BATCH = ('feat/fill-batch-', 'feat/refill-batch-')
+# The footer's "Última atualização" date (scripts/stamp.py): fill and sync PRs may change it, nothing else on its line.
+STAMP = re.compile(r'<time id="atualizado" datetime="\d{4}-\d{2}-\d{2}">[^<]*</time>')
+
+
+def _drop_stamp(other):
+    """other without one -/+ pair of lines that differ only in the footer date."""
+    rm = [l for l in other if l[0] == '-' and STAMP.search(l)]
+    add = [l for l in other if l[0] == '+' and STAMP.search(l)]
+    if len(rm) == len(add) == 1 and STAMP.sub('', rm[0][1:]) == STAMP.sub('', add[0][1:]):
+        return [l for l in other if l not in (rm[0], add[0])]
+    return other
 
 
 def _bare(l):
@@ -240,7 +251,7 @@ def check_diff(diff_text, changed_files, branch):
              and all(_rid(a) == _rid(b) and _unloc(_bare(a)) != _unloc(_bare(b))
                      for a, b in pairs))
     if fills:
-        errs += [f'non-row line of index.html changed: {l[:60]}' for l in other]
+        errs += [f'non-row line of index.html changed: {l[:60]}' for l in _drop_stamp(other)]
         errs += [f'file changed besides index.html: {f}' for f in changed_files
                  if f != 'index.html']
         for a, b in pairs:

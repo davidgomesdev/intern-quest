@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Sync index.html with the OPP entity list (also the seed: sync on an empty tbody)."""
-import argparse, html, re, sys, urllib.request
+import argparse, html, importlib.util, pathlib, re, sys, urllib.request
 from html.parser import HTMLParser
+
+_spec = importlib.util.spec_from_file_location("stamp", pathlib.Path(__file__).with_name("stamp.py"))
+stamp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(stamp)
 
 URL = "https://www.ordemdospsicologos.pt/pt/estagios/entidades"
 UA = "intern-quest-sync/1.0 (static page of OPP internship entities; manual run)"
@@ -133,6 +137,7 @@ def main(argv=None):
     print(report(rep))
     new = "\n".join(lines)
     if new != old:
+        new = stamp.stamp(new, stamp.today())  # footer "Última atualização"
         with open(a.file, "w", encoding="utf-8", newline="") as f:
             f.write(new)
     return 0

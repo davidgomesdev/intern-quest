@@ -69,6 +69,7 @@ Pass each dispatched id: bare if its subagent replied `ok` or `private`, `ID:rea
 - merges the JSON's `flags` into `adicional` as `Revisar: …` (review notes; they do not stop the commit),
 - `apply_row.py`, checks `git diff --numstat` is exactly `1  1  index.html`, `check.py index.html`, commit `feat(data): fill eID`, `check.py --diff HEAD~1`,
 - on any failure `git reset --hard HEAD` (keeps earlier commits) and goes on.
+- after the last id, if at least one entity was committed, sets the footer's "Última atualização" date to today (`scripts/stamp.py`) in one more commit, `chore(data): update footer date` (skipped if it already reads today).
 
 It writes `OUT/body.md` (the PR `## Entities` list) and `OUT/report.tsv` (id, nome, result). Do not hand-edit a bad row; `apply_row.py` is the only thing that writes one. No co-author trailers, never `--no-verify` or skip signing. If a hook or signing fails the script exits 3 with the exact error: stop the whole batch and report it.
 

@@ -878,21 +878,22 @@ scenario("share", """out.banner = $('#partilha').textContent; out.shown = !$('#p
   $('[data-act=shsave]').click(); out.gone = $('#partilha').hidden;""", "share=Amigos%3A0001,0003,9999,xx,0003")
 scenario("shskip", "$('[data-act=shskip]').click();", "share=Amigos%3A0001")
 scenario("garbage", "out.shown = !$('#partilha').hidden;", "share=garbage")
-IMPORT = """const dt = new DataTransfer(), file = new File([JSON.stringify(%FILE%)], 'l.json'); dt.items.add(file);
+# Picks a file in "Importar cópia". Chrome reads a file in real time while the page's clock is virtual, so a slow
+# runner could use up the job's time before the read came back: the file's text is handed over at once instead.
+IMPORT = """const text = %FILE%, dt = new DataTransfer(), file = new File([text], 'l.json'); dt.items.add(file);
+  Blob.prototype.text = function () { return Promise.resolve(text); };
   $('#imp-f').files = dt.files; $('#imp-f').dispatchEvent(new Event('change'));
-  for (let i = 0; i < 400 && !out.alert; i++) { await tick(); await file.text(); }  // reading the file takes real time, not virtual: also do a real read per turn, and allow plenty of turns on a slow runner"""
+  for (let i = 0; i < 20 && !out.alert; i++) await tick();"""
 scenario("backup", """SAVED.e0001 = {s: 'visto', t: 1000}; SAVED.e0002 = {s: 'email', t: 5000};
   $('[data-act=exp]').click(); out.backup = out.blob; out.file2 = out.file;
-  """ + IMPORT.replace("%FILE%", """{listas: [['Importada', [['e0001', 'x'], ['bad', 'y']]], ['Favoritas', [['e0003', '']]]],
-    estados: {e0001: {s: 'email', t: 2000}, e0002: {s: 'visto', t: 4000}, e0003: {s: 'nope', t: 1}, bad: {s: 'visto', t: 1}}}"""))  # newer wins; old, bad status and bad id dropped
-scenario("backupold", IMPORT.replace("%FILE%", "[['Importada', [['e0001', 'x']]]]"))  # the old lists-only file still imports
+  """ + IMPORT.replace("%FILE%", """JSON.stringify({listas: [['Importada', [['e0001', 'x'], ['bad', 'y']]], ['Favoritas', [['e0003', '']]]],
+    estados: {e0001: {s: 'email', t: 2000}, e0002: {s: 'visto', t: 4000}, e0003: {s: 'nope', t: 1}, bad: {s: 'visto', t: 1}}})"""))  # newer wins; old, bad status and bad id dropped
+scenario("backupold", IMPORT.replace("%FILE%", "JSON.stringify([['Importada', [['e0001', 'x']]]])"))  # the old lists-only file still imports
 scenario("link", """SAVED.e0001 = {s: 'visto', t: 1000}; $('[data-act=lnk]').click(); out.link = out.copied;""")
 scenario("toobig", """for (let i = 0; i < 400; i++) SAVED['e' + (1000 + i)] = {s: 'visto', t: 1000 + i};
   $('[data-act=lnk]').click(); out.copied2 = out.copied;""")
 scenario("linked", "out.hash0 = location.hash;", "copia=" + quote(json.dumps({"listas": [["Recebida", [["e0001", "n"]]]], "estados": {"e0003": {"s": "visto", "t": 7}}})))
-scenario("badfile", """const dt = new DataTransfer(), file = new File(['{nope'], 'l.json'); dt.items.add(file);
-  $('#imp-f').files = dt.files; $('#imp-f').dispatchEvent(new Event('change'));
-  for (let i = 0; i < 400 && !out.alert; i++) { await tick(); await file.text(); }  // reading the file takes real time, not virtual: also do a real read per turn, and allow plenty of turns on a slow runner""")
+scenario("badfile", IMPORT.replace("%FILE%", "'{nope'"))
 scenario("corrupt", view, seed="'{bad'")  # corrupt storage: page still works, no lists
 scenario("hostile", view, seed="""JSON.stringify([["__proto__", [["e0002", "x"], ["__proto__", "y"]]], ["ok", [["e0003"]]], [" ", []]])""")
 

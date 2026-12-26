@@ -511,6 +511,21 @@ def test_sync_readd():
     assert [l for l in back if l.startswith('<tr id="e0002"')][0].startswith('<tr id="e0002" data-removed="1">')
 
 
+def test_sync_flag_with_other_attrs():
+    a, b = _opp("opp-a.html"), _opp("opp-b.html")
+    seeded, _ = _sync(_shell_lines(), a)
+    src = ' data-src="https://x.example"'
+    seeded = [l.replace('<tr id="e0004"', '<tr id="e0004"' + src, 1) for l in seeded]
+    gone, rep = _sync(seeded, b)
+    row4 = [l for l in gone if l.startswith('<tr id="e0004"')][0]
+    assert rep["removed"] == [4] and row4.startswith('<tr id="e0004" data-removed="1"' + src + ">")
+    again, rep2 = _sync(gone, b)
+    assert again == gone and rep2["removed"] == []
+    back, rep3 = _sync(gone, a)
+    assert rep3["readded"] == [4]
+    assert [l for l in back if l.startswith('<tr id="e0004"')] == [l for l in seeded if l.startswith('<tr id="e0004"')]
+
+
 def test_sync_abort():
     import subprocess, tempfile
     seeded, _ = _sync(_shell_lines(), _opp("opp-a.html"))

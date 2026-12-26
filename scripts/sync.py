@@ -77,7 +77,7 @@ def sync_lines(lines, opp, min_rows=1000):
             n = int(m.group(1))
             while pending and pending[0] < n:
                 out.append(new_rows[pending.pop(0)])
-            flagged = l.startswith(f'<tr id="e{m.group(1)}"{REMOVED}>')
+            flagged = REMOVED in l.split(">", 1)[0]  # opening tag only; other attributes may follow
             if n not in opp and not flagged:
                 l = l.replace(f'<tr id="e{m.group(1)}"', f'<tr id="e{m.group(1)}"{REMOVED}', 1)
                 rep["removed"].append(n)
